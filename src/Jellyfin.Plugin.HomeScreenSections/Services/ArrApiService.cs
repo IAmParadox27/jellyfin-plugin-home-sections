@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Jellyfin.Plugin.HomeScreenSections.Configuration;
@@ -37,8 +38,10 @@ namespace Jellyfin.Plugin.HomeScreenSections.Services
 
             try
             {
-                string startParam = startDate.ToString("yyyy-MM-ddTHH:mm:ssZ");
-                string endParam = endDate.ToString("yyyy-MM-ddTHH:mm:ssZ");
+                string startParam =
+                    Uri.EscapeDataString(startDate.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture));
+                string endParam =
+                    Uri.EscapeDataString(endDate.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture));
                 (string? queryParams, string? apiVersion) = serviceType switch
                 {
                     ArrServiceType.Sonarr => ($"includeSeries=true&start={startParam}&end={endParam}", "v3"),
