@@ -391,8 +391,15 @@
     
     function isUserUsingHomeScreenSections(pluginMeta, _userSettings) {
         try {
-            if (pluginMeta && pluginMeta.AllowUserOverride === true) {
-                var data = _userSettings && _userSettings.getData && _userSettings.getData();
+            if (pluginMeta && pluginMeta.AllowUserOverride === true && _userSettings) {
+                if (typeof _userSettings.get === "function") {
+                    const useModularHome = _userSettings.get("useModularHome");
+                    if (useModularHome !== undefined && useModularHome !== null) {
+                        return useModularHome === "true";
+                    }
+                }
+
+                const data = typeof _userSettings.getData === "function" ? _userSettings.getData() : undefined;
                 if (data && data.CustomPrefs && data.CustomPrefs.useModularHome !== undefined) {
                     return data.CustomPrefs.useModularHome === "true";
                 }
