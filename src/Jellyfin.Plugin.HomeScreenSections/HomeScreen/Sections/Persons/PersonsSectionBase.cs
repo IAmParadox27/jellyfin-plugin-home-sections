@@ -69,6 +69,7 @@ namespace Jellyfin.Plugin.HomeScreenSections.HomeScreen.Sections.Persons
                     ImageType.Primary,
                 }
             };
+            dtoOptions.WithDisplayDetails();
             Guid personId = Guid.Parse(payload.AdditionalData ?? Guid.Empty.ToString());
             
             VirtualFolderInfo[] folders = m_libraryManager.GetVirtualFolders()

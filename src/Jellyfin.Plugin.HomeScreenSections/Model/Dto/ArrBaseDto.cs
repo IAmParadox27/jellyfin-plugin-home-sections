@@ -10,6 +10,9 @@ namespace Jellyfin.Plugin.HomeScreenSections.Model.Dto
         [JsonPropertyName("title")]
         public string? Title { get; set; }
 
+        [JsonPropertyName("overview")]
+        public string? Overview { get; set; }
+
         [JsonPropertyName("monitored")]
         public bool Monitored { get; set; }
 

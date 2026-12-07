@@ -185,6 +185,39 @@ namespace Jellyfin.Plugin.HomeScreenSections.HomeScreen.Sections
             return ImageCacheHelper.GetCachedImageUrl(ImageCacheService, sourceUrl, Logger);
         }
 
+        /// <summary>
+        /// Gives the item a stable ID and image tags so that native clients can show its poster, backdrop and logo.
+        /// The web client uses the poster URL in the provider IDs instead.
+        /// </summary>
+        protected static void AddImages(ExternalItemImageStore imageStore, BaseItemDto dto, string itemKey, string posterUrl, ArrImageDto[]? images)
+        {
+            Dictionary<ImageType, string> sources = new Dictionary<ImageType, string> { { ImageType.Primary, posterUrl } };
+
+            AddImageSource(sources, ImageType.Backdrop, images, "fanart");
+            AddImageSource(sources, ImageType.Logo, images, "clearlogo");
+
+            dto.Id = ExternalItemImageStore.CreateItemId(itemKey);
+            dto.ImageTags = sources
+                .Where(x => x.Key != ImageType.Backdrop)
+                .ToDictionary(x => x.Key, x => ExternalItemImageStore.CreateImageTag(x.Value));
+            dto.BackdropImageTags = sources.TryGetValue(ImageType.Backdrop, out string? backdropUrl)
+                ? [ExternalItemImageStore.CreateImageTag(backdropUrl)]
+                : [];
+            dto.PrimaryImageAspectRatio = 2d / 3d;
+
+            imageStore.Register(dto.Id, sources);
+        }
+
+        private static void AddImageSource(Dictionary<ImageType, string> sources, ImageType imageType, ArrImageDto[]? images, string coverType)
+        {
+            string? url = images?.FirstOrDefault(img => string.Equals(img.CoverType, coverType, StringComparison.OrdinalIgnoreCase))?.RemoteUrl;
+
+            if (!string.IsNullOrEmpty(url))
+            {
+                sources[imageType] = url;
+            }
+        }
+
         // Abstract methods that subclasses must implement
         protected abstract (string? url, string? apiKey) GetServiceConfiguration(PluginConfiguration config);
         protected abstract (int value, TimeframeUnit unit) GetTimeframeConfiguration(PluginConfiguration config);

@@ -1,4 +1,5 @@
 using Jellyfin.Plugin.HomeScreenSections.Configuration;
+using Jellyfin.Plugin.HomeScreenSections.Helpers;
 using Jellyfin.Plugin.HomeScreenSections.Library;
 using Jellyfin.Plugin.HomeScreenSections.Model.Dto;
 using MediaBrowser.Controller.Dto;
@@ -88,6 +89,7 @@ namespace Jellyfin.Plugin.HomeScreenSections.HomeScreen.Sections
                 ImageType.Backdrop,
                 ImageType.Primary,
             };
+            options.WithDisplayDetails();
 
             bool enableRewatching = true; // Enabled by default
             if (queryCollection.TryGetValue("EnableRewatching", out StringValues enableRewatchingValue))

@@ -135,6 +135,7 @@ namespace Jellyfin.Plugin.HomeScreenSections.HomeScreen.Sections
                                     Name = item.Value<string>("title") ?? item.Value<string>("name"),
                                     OriginalTitle = item.Value<string>("originalTitle") ?? item.Value<string>("originalName"),
                                     SourceType = item.Value<string>("mediaType"),
+                                    Overview = item.Value<string>("overview"),
                                     CommunityRating = rating > 0 ? rating : null,
                                     ProviderIds = new Dictionary<string, string>()
                                     {

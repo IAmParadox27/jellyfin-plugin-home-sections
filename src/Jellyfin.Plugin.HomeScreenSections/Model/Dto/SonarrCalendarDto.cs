@@ -36,5 +36,17 @@ namespace Jellyfin.Plugin.HomeScreenSections.Model.Dto
 
         [JsonPropertyName("path")]
         public string? Path { get; set; }
+
+        [JsonPropertyName("overview")]
+        public string? Overview { get; set; }
+
+        [JsonPropertyName("genres")]
+        public string[]? Genres { get; set; }
+
+        [JsonPropertyName("certification")]
+        public string? Certification { get; set; }
+
+        [JsonPropertyName("ratings")]
+        public ArrRatingDto? Ratings { get; set; }
     }
 }
