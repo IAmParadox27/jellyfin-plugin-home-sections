@@ -65,6 +65,7 @@ public class StudioSection : IHomeScreenSection
                 ItemFields.MediaSourceCount
             }
         };
+        dtoOptions.WithDisplayDetails();
 
         PluginConfiguration? config = HomeScreenSectionsPlugin.Instance?.Configuration;
         SectionSettings? sectionSettings = config?.SectionSettings.FirstOrDefault(x => x.SectionId == Section);

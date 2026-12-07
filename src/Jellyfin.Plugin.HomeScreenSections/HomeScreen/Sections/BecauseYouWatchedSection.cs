@@ -70,6 +70,7 @@ namespace Jellyfin.Plugin.HomeScreenSections.HomeScreen.Sections
 					ItemFields.MediaSourceCount
 				}
 			};
+			dtoOptions.WithDisplayDetails();
 
 			VirtualFolderInfo[] folders = LibraryManager.GetVirtualFolders()
 				.Where(x => x.CollectionType == CollectionTypeOptions.movies)

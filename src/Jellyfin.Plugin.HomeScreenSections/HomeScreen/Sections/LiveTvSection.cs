@@ -1,4 +1,5 @@
 ﻿using Jellyfin.Plugin.HomeScreenSections.Configuration;
+using Jellyfin.Plugin.HomeScreenSections.Helpers;
 using Jellyfin.Plugin.HomeScreenSections.Library;
 using Jellyfin.Plugin.HomeScreenSections.Model.Dto;
 using MediaBrowser.Controller.Dto;
@@ -60,6 +61,7 @@ namespace Jellyfin.Plugin.HomeScreenSections.HomeScreen.Sections
 					ImageType.Primary,
 				}
 			};
+			dtoOptions.WithDisplayDetails();
 
 			User user = UserManager.GetUserById(payload.UserId)!;
 

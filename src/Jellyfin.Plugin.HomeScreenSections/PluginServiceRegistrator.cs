@@ -7,6 +7,7 @@ using Jellyfin.Plugin.HomeScreenSections.Services;
 using MediaBrowser.Common.Configuration;
 using MediaBrowser.Controller;
 using MediaBrowser.Controller.Plugins;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Jellyfin.Plugin.HomeScreenSections
@@ -28,6 +29,8 @@ namespace Jellyfin.Plugin.HomeScreenSections
                 IHttpClientFactory httpClientFactory = services.GetRequiredService<IHttpClientFactory>();
                 return ActivatorUtilities.CreateInstance<ImageCacheService>(services, httpClientFactory.CreateClient());
             });
+            serviceCollection.AddSingleton<ExternalItemImageStore>();
+            serviceCollection.AddSingleton<IStartupFilter, ExternalItemImageStartupFilter>();
             serviceCollection.AddSingleton<UserSectionsDataCache>();
             serviceCollection.AddSingleton<ServerWideStatsCache>();
             serviceCollection.AddSingleton<PerUserComputedStatsCache>();

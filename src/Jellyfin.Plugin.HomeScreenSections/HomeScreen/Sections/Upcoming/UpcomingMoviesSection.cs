@@ -15,9 +15,12 @@ namespace Jellyfin.Plugin.HomeScreenSections.HomeScreen.Sections.Upcoming
         
         public override string? DisplayText { get; set; } = "Upcoming Movies";
 
-        public UpcomingMoviesSection(IUserManager userManager, ILibraryManager libraryManager, IDtoService dtoService, ArrApiService arrApiService, ImageCacheService imageCacheService, ILogger<UpcomingMoviesSection> logger)
+        private readonly ExternalItemImageStore m_imageStore;
+
+        public UpcomingMoviesSection(IUserManager userManager, ILibraryManager libraryManager, IDtoService dtoService, ArrApiService arrApiService, ImageCacheService imageCacheService, ExternalItemImageStore imageStore, ILogger<UpcomingMoviesSection> logger)
             : base(userManager, libraryManager, dtoService, arrApiService, imageCacheService, logger)
         {
+            m_imageStore = imageStore;
         }
 
         protected override (string? url, string? apiKey) GetServiceConfiguration(PluginConfiguration config)
@@ -94,14 +97,20 @@ namespace Jellyfin.Plugin.HomeScreenSections.HomeScreen.Sections.Upcoming
                 { "RadarrPoster", cachedImageUrl }
             };
 
-            return new BaseItemDto
+            BaseItemDto dto = new BaseItemDto
             {
-                Id = Guid.NewGuid(),
                 Name = calendarItem.Title ?? "Unknown Movie",
                 Type = BaseItemKind.Movie,
                 PremiereDate = releaseDate,
                 ProductionYear = calendarItem.Year > 0 ? calendarItem.Year : null,
                 ProviderIds = providerIds,
+                // Native clients don't read the provider IDs, so the countdown goes in the description too
+                Overview = $"{countdownText}\n{calendarItem.Overview}".TrimEnd(),
+                Genres = calendarItem.Genres,
+                OfficialRating = calendarItem.Certification,
+                CommunityRating = calendarItem.Ratings?.Imdb?.Value ?? calendarItem.Ratings?.Tmdb?.Value,
+                CriticRating = calendarItem.Ratings?.RottenTomatoes?.Value,
+                RunTimeTicks = calendarItem.Runtime > 0 ? TimeSpan.FromMinutes(calendarItem.Runtime).Ticks : null,
                 UserData = new UserItemDataDto
                 {
                     Key = $"upcoming-movie-{calendarItem.Id}",
@@ -109,6 +118,10 @@ namespace Jellyfin.Plugin.HomeScreenSections.HomeScreen.Sections.Upcoming
                     IsFavorite = false
                 }
             };
+
+            AddImages(m_imageStore, dto, $"radarr-movie-{calendarItem.Id}", sourceImageUrl, calendarItem.Images);
+
+            return dto;
         }
 
         protected override string GetServiceName() => "Radarr";
@@ -117,7 +130,7 @@ namespace Jellyfin.Plugin.HomeScreenSections.HomeScreen.Sections.Upcoming
 
         public override IEnumerable<IHomeScreenSection> CreateInstances(Guid? userId, int instanceCount)
         {
-            yield return new UpcomingMoviesSection(UserManager, LibraryManager, DtoService, ArrApiService, ImageCacheService, (ILogger<UpcomingMoviesSection>)Logger)
+            yield return new UpcomingMoviesSection(UserManager, LibraryManager, DtoService, ArrApiService, ImageCacheService, m_imageStore, (ILogger<UpcomingMoviesSection>)Logger)
             {
                 DisplayText = DisplayText,
                 AdditionalData = AdditionalData,

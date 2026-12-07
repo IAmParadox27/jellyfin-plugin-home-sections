@@ -68,6 +68,7 @@ public class GenreSection : IHomeScreenSection
                 ItemFields.MediaSourceCount
             }
         };
+        dtoOptions.WithDisplayDetails();
 
         var config = HomeScreenSectionsPlugin.Instance?.Configuration;
         var sectionSettings = config?.SectionSettings.FirstOrDefault(x => x.SectionId == Section);

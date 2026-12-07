@@ -61,6 +61,7 @@ namespace Jellyfin.Plugin.HomeScreenSections.HomeScreen.Sections
                     ImageType.Primary,
                 }
             };
+            dtoOptions.WithDisplayDetails();
 
             User user = UserManager.GetUserById(payload.UserId)!;
 

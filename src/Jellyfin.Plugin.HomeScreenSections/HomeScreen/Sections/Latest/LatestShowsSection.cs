@@ -57,6 +57,7 @@ namespace Jellyfin.Plugin.HomeScreenSections.HomeScreen.Sections.Latest
                 ImageType.Backdrop,
                 ImageType.Primary,
             };
+            dtoOptions.WithDisplayDetails();
 
             User? user = m_userManager.GetUserById(payload.UserId);
 

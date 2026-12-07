@@ -93,6 +93,7 @@ namespace Jellyfin.Plugin.HomeScreenSections.HomeScreen.Sections
                     ImageType.Backdrop,
                 }
             };
+            dtoOptions.WithDisplayDetails();
             
             PluginConfiguration? config = HomeScreenSectionsPlugin.Instance?.Configuration;
             SectionSettings? sectionSettings = config?.SectionSettings.FirstOrDefault(x => x.SectionId == Section);

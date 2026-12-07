@@ -61,6 +61,7 @@ public class TopTenSection : IHomeScreenSection
             },
             ImageTypeLimit = 1
         };
+        dtoOptions.WithDisplayDetails();
 
         User user = m_userManager.GetUserById(payload.UserId)!;
         

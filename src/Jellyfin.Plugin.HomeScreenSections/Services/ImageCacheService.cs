@@ -14,6 +14,7 @@ namespace Jellyfin.Plugin.HomeScreenSections.Services
         private readonly IApplicationPaths m_applicationPaths;
         private readonly HttpClient m_httpClient;
         private readonly string m_cacheDirectory;
+        private readonly object m_indexLock = new();
         // In-memory cache for quick lookups
         private readonly ConcurrentDictionary<string, CachedImageDto> m_imageCache = new();
 
@@ -31,7 +32,7 @@ namespace Jellyfin.Plugin.HomeScreenSections.Services
             LoadCacheIndex();
         }
 
-        public async Task<string?> GetOrCacheImage(string sourceUrl, int cacheTimeoutSeconds)
+        public async Task<string?> GetOrCacheImage(string sourceUrl, int cacheTimeoutSeconds, int? maxWidth = null, bool keepOriginal = false)
         {
             if (string.IsNullOrEmpty(sourceUrl))
             {
@@ -53,7 +54,7 @@ namespace Jellyfin.Plugin.HomeScreenSections.Services
             {
                 EvictOldEntries();
             }
-            return await DownloadAndCacheImage(sourceUrl, cacheKey, cacheTimeoutSeconds);
+            return await DownloadAndCacheImage(sourceUrl, cacheKey, cacheTimeoutSeconds, maxWidth, keepOriginal);
         }
 
         private bool IsValidCacheKey(string cacheKey)
@@ -104,7 +105,7 @@ namespace Jellyfin.Plugin.HomeScreenSections.Services
             }
         }
 
-        private async Task<string?> DownloadAndCacheImage(string sourceUrl, string cacheKey, int cacheTimeoutSeconds)
+        private async Task<string?> DownloadAndCacheImage(string sourceUrl, string cacheKey, int cacheTimeoutSeconds, int? maxWidth, bool keepOriginal)
         {
             try
             {
@@ -120,7 +121,9 @@ namespace Jellyfin.Plugin.HomeScreenSections.Services
 
                 byte[] imageData = await response.Content.ReadAsByteArrayAsync();
                 string contentType = response.Content.Headers.ContentType?.MediaType ?? "image/jpeg";
-                byte[] processedImageData = ProcessImage(imageData);
+                byte[] processedImageData = keepOriginal
+                    ? Array.Empty<byte>()
+                    : ProcessImage(imageData, maxWidth ?? HomeScreenSectionsPlugin.Instance.Configuration.MaxImageWidth);
                 if (processedImageData.Length > 0)
                 {
                     imageData = processedImageData;
@@ -258,7 +261,7 @@ namespace Jellyfin.Plugin.HomeScreenSections.Services
             byte[] hashBytes = SHA256.HashData(Encoding.UTF8.GetBytes(sourceUrl));
             return Convert.ToHexString(hashBytes).ToLowerInvariant();
         }
-        private byte[] ProcessImage(byte[] imageData)
+        private byte[] ProcessImage(byte[] imageData, int maxWidth)
         {
             try
             {
@@ -272,9 +275,9 @@ namespace Jellyfin.Plugin.HomeScreenSections.Services
                 SKBitmap? bitmapToCompress = originalBitmap;
                 bool needsDisposal = false;
 
-                if (originalBitmap.Width > HomeScreenSectionsPlugin.Instance.Configuration.MaxImageWidth)
+                if (originalBitmap.Width > maxWidth)
                 {
-                    SKBitmap? resizedBitmap = ResizeImage(originalBitmap, HomeScreenSectionsPlugin.Instance.Configuration.MaxImageWidth);
+                    SKBitmap? resizedBitmap = ResizeImage(originalBitmap, maxWidth);
                     if (resizedBitmap != null)
                     {
                         bitmapToCompress = resizedBitmap;
@@ -396,7 +399,10 @@ namespace Jellyfin.Plugin.HomeScreenSections.Services
                     WriteIndented = true
                 });
                 
-                File.WriteAllText(indexPath, json);
+                lock (m_indexLock)
+                {
+                    File.WriteAllText(indexPath, json);
+                }
             }
             catch (Exception ex)
             {

@@ -15,9 +15,12 @@ namespace Jellyfin.Plugin.HomeScreenSections.HomeScreen.Sections.Upcoming
         
         public override string? DisplayText { get; set; } = "Upcoming Shows";
 
-        public UpcomingShowsSection(IUserManager userManager, ILibraryManager libraryManager, IDtoService dtoService, ArrApiService arrApiService, ImageCacheService imageCacheService, ILogger<UpcomingShowsSection> logger)
+        private readonly ExternalItemImageStore m_imageStore;
+
+        public UpcomingShowsSection(IUserManager userManager, ILibraryManager libraryManager, IDtoService dtoService, ArrApiService arrApiService, ImageCacheService imageCacheService, ExternalItemImageStore imageStore, ILogger<UpcomingShowsSection> logger)
             : base(userManager, libraryManager, dtoService, arrApiService, imageCacheService, logger)
         {
+            m_imageStore = imageStore;
         }
 
         protected override (string? url, string? apiKey) GetServiceConfiguration(PluginConfiguration config)
@@ -72,9 +75,8 @@ namespace Jellyfin.Plugin.HomeScreenSections.HomeScreen.Sections.Upcoming
                 { "SonarrPoster", cachedImageUrl }
             };
 
-            return new BaseItemDto
+            BaseItemDto dto = new BaseItemDto
             {
-                Id = Guid.NewGuid(),
                 Name = calendarItem.Series?.Title ?? "Unknown Series",
                 Type = BaseItemKind.Episode,
                 PremiereDate = calendarItem.AirDateUtc,
@@ -82,6 +84,12 @@ namespace Jellyfin.Plugin.HomeScreenSections.HomeScreen.Sections.Upcoming
                 IndexNumber = calendarItem.EpisodeNumber,
                 ParentIndexNumber = calendarItem.SeasonNumber,
                 ProviderIds = providerIds,
+                // Native clients don't read the provider IDs, so the countdown and episode go in the description too.
+                // Unaired episodes often have no description yet, so fall back to the series one
+                Overview = $"{countdownText} | {episodeInfo}\n{(string.IsNullOrWhiteSpace(calendarItem.Overview) ? calendarItem.Series?.Overview : calendarItem.Overview)}".TrimEnd(),
+                Genres = calendarItem.Series?.Genres,
+                OfficialRating = calendarItem.Series?.Certification,
+                CommunityRating = calendarItem.Series?.Ratings?.Value is > 0 and float seriesRating ? seriesRating : null,
                 UserData = new UserItemDataDto
                 {
                     Key = $"upcoming-{calendarItem.Id}",
@@ -89,6 +97,10 @@ namespace Jellyfin.Plugin.HomeScreenSections.HomeScreen.Sections.Upcoming
                     IsFavorite = false
                 }
             };
+
+            AddImages(m_imageStore, dto, $"sonarr-episode-{calendarItem.Id}", sourceImageUrl, calendarItem.Series?.Images);
+
+            return dto;
         }
 
         protected override string GetServiceName() => "Sonarr";
@@ -97,7 +109,7 @@ namespace Jellyfin.Plugin.HomeScreenSections.HomeScreen.Sections.Upcoming
 
         public override IEnumerable<IHomeScreenSection> CreateInstances(Guid? userId, int instanceCount)
         {
-            yield return new UpcomingShowsSection(UserManager, LibraryManager, DtoService, ArrApiService, ImageCacheService, (ILogger<UpcomingShowsSection>)Logger)
+            yield return new UpcomingShowsSection(UserManager, LibraryManager, DtoService, ArrApiService, ImageCacheService, m_imageStore, (ILogger<UpcomingShowsSection>)Logger)
             {
                 DisplayText = DisplayText,
                 AdditionalData = AdditionalData,

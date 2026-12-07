@@ -84,6 +84,7 @@ namespace Jellyfin.Plugin.HomeScreenSections.HomeScreen.Sections.RecentlyAdded
                     ImageType.Backdrop,
                 }
             };
+            dtoOptions.WithDisplayDetails();
             
             Guid folderId = payload.AdditionalData != null ? Guid.Parse(payload.AdditionalData) : Guid.Empty;
             

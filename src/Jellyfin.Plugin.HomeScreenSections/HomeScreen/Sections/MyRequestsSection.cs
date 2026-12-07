@@ -49,6 +49,7 @@ namespace Jellyfin.Plugin.HomeScreenSections.HomeScreen.Sections
                     ItemFields.MediaSourceCount
                 }
             };
+            dtoOptions.WithDisplayDetails();
 
             string? jellyseerrUrl = HomeScreenSectionsPlugin.Instance.Configuration.JellyseerrUrl;
 
