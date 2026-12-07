@@ -105,11 +105,11 @@ namespace Jellyfin.Plugin.HomeScreenSections.HomeScreen.Sections
                 .Where(x => x.CollectionType == CollectionTypeOptions.movies || x.CollectionType == CollectionTypeOptions.tvshows || x.IsMixedFolder(LibraryManager))
                 .FilterToUserPermitted(LibraryManager, user);
 
-            var scored = new List<(BaseItem Item, double Score)>();
+            List<(BaseItem Item, double Score)> scored = new List<(BaseItem Item, double Score)>();
 
-            var playedMovies = folders.SelectMany(x =>
+            List<BaseItem> playedMovies = folders.SelectMany(x =>
             {
-                var item = LibraryManager.GetParentItem(Guid.Parse(x.ItemId), user?.Id);
+                BaseItem? item = LibraryManager.GetParentItem(Guid.Parse(x.ItemId), user?.Id);
 
                 if (item is not Folder folder)
                 {
@@ -126,16 +126,16 @@ namespace Jellyfin.Plugin.HomeScreenSections.HomeScreen.Sections
                 }).Items;
             }).ToList();
 
-            foreach (var movie in playedMovies)
+            foreach (BaseItem movie in playedMovies)
             {
-                var userData = UserDataManager.GetUserData(user, movie);
+                UserItemData? userData = UserDataManager.GetUserData(user, movie);
                 scored.Add((movie, userData?.PlayCount ?? 0));
             }
 
             // Average per episode, so long shows don't beat everything by episode count.
-            var playedEpisodes = folders.SelectMany(x =>
+            List<Episode> playedEpisodes = folders.SelectMany(x =>
             {
-                var item = LibraryManager.GetParentItem(Guid.Parse(x.ItemId), user?.Id);
+                BaseItem? item = LibraryManager.GetParentItem(Guid.Parse(x.ItemId), user?.Id);
 
                 if (item is not Folder folder)
                 {
@@ -152,11 +152,11 @@ namespace Jellyfin.Plugin.HomeScreenSections.HomeScreen.Sections
                 }).Items;
             }).OfType<Episode>().ToList();
 
-            var episodesBySeries = playedEpisodes
+            IEnumerable<IGrouping<Guid, Episode>> episodesBySeries = playedEpisodes
                 .Where(x => x.Series != null)
                 .GroupBy(x => x.Series!.Id);
 
-            foreach (var seriesGroup in episodesBySeries)
+            foreach (IGrouping<Guid, Episode> seriesGroup in episodesBySeries)
             {
                 double averagePlayCount = seriesGroup.Average(episode => UserDataManager.GetUserData(user, episode)?.PlayCount ?? 0);
                 Series series = seriesGroup.First().Series!;
@@ -164,7 +164,7 @@ namespace Jellyfin.Plugin.HomeScreenSections.HomeScreen.Sections
                 scored.Add((series, averagePlayCount));
             }
 
-            var selected = scored
+            List<(BaseItem Item, double Score)> selected = scored
                 .Where(x => x.Score > 0)
                 .GroupBy(x => x.Item.Id)
                 .Select(g => g.OrderByDescending(x => x.Score).First())
@@ -172,14 +172,14 @@ namespace Jellyfin.Plugin.HomeScreenSections.HomeScreen.Sections
                 .Take(16)
                 .ToList();
 
-            var itemIds = selected.Select(r => r.Item.Id).ToArray();
-            var fullItems = LibraryManager.GetItemList(new InternalItemsQuery
+            Guid[] itemIds = selected.Select(r => r.Item.Id).ToArray();
+            IReadOnlyList<BaseItem> fullItems = LibraryManager.GetItemList(new InternalItemsQuery
             {
                 ItemIds = itemIds,
                 DtoOptions = dtoOptions
             });
 
-            var orderedItems = itemIds
+            List<BaseItem?> orderedItems = itemIds
                 .Select(id => fullItems.FirstOrDefault(i => i.Id == id))
                 .Where(i => i != null)
                 .ToList();
@@ -190,13 +190,13 @@ namespace Jellyfin.Plugin.HomeScreenSections.HomeScreen.Sections
         private QueryResult<BaseItemDto> BuildResultFromCachedIds(IReadOnlyList<Guid> itemIds, DtoOptions dtoOptions, User user)
         {
             // Passing the user keeps library access checks in place.
-            var fullItems = LibraryManager.GetItemList(new InternalItemsQuery(user)
+            IReadOnlyList<BaseItem> fullItems = LibraryManager.GetItemList(new InternalItemsQuery(user)
             {
                 ItemIds = itemIds.ToArray(),
                 DtoOptions = dtoOptions
             });
 
-            var orderedItems = itemIds
+            List<BaseItem?> orderedItems = itemIds
                 .Select(id => fullItems.FirstOrDefault(i => i.Id == id))
                 .Where(i => i != null)
                 .Take(16)

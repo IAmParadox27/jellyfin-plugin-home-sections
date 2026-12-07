@@ -48,12 +48,12 @@ namespace Jellyfin.Plugin.HomeScreenSections.Services
         {
             try
             {
-                var users = m_userManager.GetAllUsers().ToList();
-                var mostPlayedScores = new Dictionary<Guid, double>();
-                var recentlyPlayedMax = new Dictionary<Guid, DateTime>();
+                List<User> users = m_userManager.GetAllUsers().ToList();
+                Dictionary<Guid, double> mostPlayedScores = new Dictionary<Guid, double>();
+                Dictionary<Guid, DateTime> recentlyPlayedMax = new Dictionary<Guid, DateTime>();
 
                 int userIndex = 0;
-                foreach (var user in users)
+                foreach (User user in users)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
 
@@ -61,9 +61,9 @@ namespace Jellyfin.Plugin.HomeScreenSections.Services
                         .Where(x => x.CollectionType == CollectionTypeOptions.movies || x.CollectionType == CollectionTypeOptions.tvshows || x.IsMixedFolder(m_libraryManager))
                         .FilterToUserPermitted(m_libraryManager, user);
 
-                    var playedMovies = folders.SelectMany(x =>
+                    List<BaseItem> playedMovies = folders.SelectMany(x =>
                     {
-                        var item = m_libraryManager.GetParentItem(Guid.Parse(x.ItemId), user.Id);
+                        BaseItem? item = m_libraryManager.GetParentItem(Guid.Parse(x.ItemId), user.Id);
                         if (item is not Folder folder)
                         {
                             folder = m_libraryManager.GetUserRootFolder();
@@ -79,9 +79,9 @@ namespace Jellyfin.Plugin.HomeScreenSections.Services
                         }).Items;
                     }).ToList();
 
-                    foreach (var movie in playedMovies)
+                    foreach (BaseItem movie in playedMovies)
                     {
-                        var userData = m_userDataManager.GetUserData(user, movie);
+                        UserItemData? userData = m_userDataManager.GetUserData(user, movie);
                         int playCount = userData?.PlayCount ?? 0;
                         if (playCount <= 0)
                         {
@@ -92,7 +92,7 @@ namespace Jellyfin.Plugin.HomeScreenSections.Services
 
                         if (userData?.LastPlayedDate is DateTime moviePlayed)
                         {
-                            if (!recentlyPlayedMax.TryGetValue(movie.Id, out var existing) || moviePlayed > existing)
+                            if (!recentlyPlayedMax.TryGetValue(movie.Id, out DateTime existing) || moviePlayed > existing)
                             {
                                 recentlyPlayedMax[movie.Id] = moviePlayed;
                             }
@@ -100,9 +100,9 @@ namespace Jellyfin.Plugin.HomeScreenSections.Services
                     }
 
                     // Average per episode, summed across users.
-                    var playedEpisodes = folders.SelectMany(x =>
+                    List<Episode> playedEpisodes = folders.SelectMany(x =>
                     {
-                        var item = m_libraryManager.GetParentItem(Guid.Parse(x.ItemId), user.Id);
+                        BaseItem? item = m_libraryManager.GetParentItem(Guid.Parse(x.ItemId), user.Id);
                         if (item is not Folder folder)
                         {
                             folder = m_libraryManager.GetUserRootFolder();
@@ -118,19 +118,19 @@ namespace Jellyfin.Plugin.HomeScreenSections.Services
                         }).Items;
                     }).OfType<Episode>().ToList();
 
-                    foreach (var episode in playedEpisodes)
+                    foreach (Episode episode in playedEpisodes)
                     {
-                        var userData = m_userDataManager.GetUserData(user, episode);
+                        UserItemData? userData = m_userDataManager.GetUserData(user, episode);
                         if (userData?.LastPlayedDate is DateTime episodePlayed)
                         {
-                            if (!recentlyPlayedMax.TryGetValue(episode.Id, out var existing) || episodePlayed > existing)
+                            if (!recentlyPlayedMax.TryGetValue(episode.Id, out DateTime existing) || episodePlayed > existing)
                             {
                                 recentlyPlayedMax[episode.Id] = episodePlayed;
                             }
                         }
                     }
 
-                    foreach (var seriesGroup in playedEpisodes.Where(e => e.Series != null).GroupBy(e => e.Series!.Id))
+                    foreach (IGrouping<Guid, Episode> seriesGroup in playedEpisodes.Where(e => e.Series != null).GroupBy(e => e.Series!.Id))
                     {
                         double averageForUser = seriesGroup.Average(e => m_userDataManager.GetUserData(user, e)?.PlayCount ?? 0);
                         mostPlayedScores[seriesGroup.Key] = mostPlayedScores.GetValueOrDefault(seriesGroup.Key) + averageForUser;
