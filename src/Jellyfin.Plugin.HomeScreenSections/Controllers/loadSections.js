@@ -425,8 +425,8 @@
                 UsePagination: hssMeta.PaginationEnabled,
                 Page: 1,
                 ResultsPerPage: hssMeta.NumResultsPerPage,
-                LastScrollHeight: 0,
-                ScrollThreshold: 10,
+                // Start loading about a screen early so the next page is usually there before it's reached
+                ScrollThreshold: window.innerHeight,
                 PageHash: uuidv4(),
                 ScrollHandler: null
             };
@@ -443,35 +443,20 @@
                 var scrollPosition = window.scrollY + window.innerHeight;
                 var windowHeight = getDocHeight();
 
-                if (window.HssPageMeta.Finished !== true && window.HssPageMeta.IsLoading !== true && scrollPosition > windowHeight - window.HssPageMeta.ScrollThreshold && window.HssPageMeta.LastScrollHeight < window.scrollY) {
+                if (window.HssPageMeta.Finished !== true && window.HssPageMeta.IsLoading !== true && scrollPosition > windowHeight - window.HssPageMeta.ScrollThreshold) {
                     window.HssPageMeta.IsLoading = true;
 
                     document.querySelector('#hssLoadingIndicator').style.display = 'block';
 
-                    // Do the calculation after the scroller is turned on
-                    windowHeight = getDocHeight();
-                    window.scroll(0, windowHeight - (window.innerHeight + window.HssPageMeta.ScrollThreshold));
-
-                    window.HssPageMeta.LastScrollHeight = window.scrollY;
-                    window.HssPageMeta.LastWindowHeight = windowHeight;
-
-                    window.HssPageMeta.ScrollFixerHandle = setInterval(function () {
-                        window.scroll(0, window.HssPageMeta.LastScrollHeight);
-
-                        if (getDocHeight() > window.HssPageMeta.LastWindowHeight) {
-                            clearInterval(window.HssPageMeta.ScrollFixerHandle);
-                            window.HssPageMeta.ScrollFixerHandle = undefined;
-                        }
-                    }, 1);
-
-                    _this.loadSections(window.HssPageCache.elem, window.HssPageCache.apiClient, window.HssPageCache.user, window.HssPageCache.userSettings, window.HssPageMeta.Page + 1).then(function () {
+                    var onPageLoaded = function () {
                         document.querySelector('#hssLoadingIndicator').style.display = 'none';
 
                         window.HssPageMeta.IsLoading = false;
+                    };
 
-                        if (window.HssPageMeta.ScrollFixerHandle) {
-                            clearInterval(window.HssPageMeta.ScrollFixerHandle);
-                        }
+                    _this.loadSections(window.HssPageCache.elem, window.HssPageCache.apiClient, window.HssPageCache.user, window.HssPageCache.userSettings, window.HssPageMeta.Page + 1).then(onPageLoaded, function (error) {
+                        console.error("Error loading the next page of home screen sections:", error);
+                        onPageLoaded();
                     });
                 }
 
@@ -613,7 +598,7 @@
                                             elem.appendChild(tempContainer.firstChild);
                                         }
                                     } else {
-                                        var spinnerHtml = '<div id="hssLoadingIndicator" class="verticalSection" style="order: 2147000000;margin-top:60px;margin-bottom:60px;display:none;"><div dir="ltr" class="docspinner mdl-spinner mdlSpinnerActive" style="position: relative;top: 0;left: calc(50vw - 1.5em);"><div class="mdl-spinner__layer mdl-spinner__layer-1"><div class="mdl-spinner__circle-clipper mdl-spinner__left"><div class="mdl-spinner__circle mdl-spinner__circleLeft"></div></div><div class="mdl-spinner__circle-clipper mdl-spinner__right"><div class="mdl-spinner__circle mdl-spinner__circleRight"></div></div></div><div class="mdl-spinner__layer mdl-spinner__layer-2"><div class="mdl-spinner__circle-clipper mdl-spinner__left"><div class="mdl-spinner__circle mdl-spinner__circleLeft"></div></div><div class="mdl-spinner__circle-clipper mdl-spinner__right"><div class="mdl-spinner__circle mdl-spinner__circleRight"></div></div></div><div class="mdl-spinner__layer mdl-spinner__layer-3"><div class="mdl-spinner__circle-clipper mdl-spinner__left"><div class="mdl-spinner__circle mdl-spinner__circleLeft"></div></div><div class="mdl-spinner__circle-clipper mdl-spinner__right"><div class="mdl-spinner__circle mdl-spinner__circleRight"></div></div></div><div class="mdl-spinner__layer mdl-spinner__layer-4"><div class="mdl-spinner__circle-clipper mdl-spinner__left"><div class="mdl-spinner__circle mdl-spinner__circleLeft"></div></div><div class="mdl-spinner__circle-clipper mdl-spinner__right"><div class="mdl-spinner__circle mdl-spinner__circleRight"></div></div></div></div></div>';
+                                        var spinnerHtml = '<div id="hssLoadingIndicator" class="verticalSection" style="order: 2147000000;overflow-anchor:none;margin-top:60px;margin-bottom:60px;display:none;"><div dir="ltr" class="docspinner mdl-spinner mdlSpinnerActive" style="position: relative;top: 0;left: calc(50vw - 1.5em);"><div class="mdl-spinner__layer mdl-spinner__layer-1"><div class="mdl-spinner__circle-clipper mdl-spinner__left"><div class="mdl-spinner__circle mdl-spinner__circleLeft"></div></div><div class="mdl-spinner__circle-clipper mdl-spinner__right"><div class="mdl-spinner__circle mdl-spinner__circleRight"></div></div></div><div class="mdl-spinner__layer mdl-spinner__layer-2"><div class="mdl-spinner__circle-clipper mdl-spinner__left"><div class="mdl-spinner__circle mdl-spinner__circleLeft"></div></div><div class="mdl-spinner__circle-clipper mdl-spinner__right"><div class="mdl-spinner__circle mdl-spinner__circleRight"></div></div></div><div class="mdl-spinner__layer mdl-spinner__layer-3"><div class="mdl-spinner__circle-clipper mdl-spinner__left"><div class="mdl-spinner__circle mdl-spinner__circleLeft"></div></div><div class="mdl-spinner__circle-clipper mdl-spinner__right"><div class="mdl-spinner__circle mdl-spinner__circleRight"></div></div></div><div class="mdl-spinner__layer mdl-spinner__layer-4"><div class="mdl-spinner__circle-clipper mdl-spinner__left"><div class="mdl-spinner__circle mdl-spinner__circleLeft"></div></div><div class="mdl-spinner__circle-clipper mdl-spinner__right"><div class="mdl-spinner__circle mdl-spinner__circleRight"></div></div></div></div></div>';
                                         
                                         elem.innerHTML = spinnerHtml + var44_3;
                                     }
