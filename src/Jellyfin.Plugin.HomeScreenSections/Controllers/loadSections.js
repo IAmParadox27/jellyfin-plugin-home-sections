@@ -281,7 +281,7 @@
     
     function getSectionClass(sectionInfo) {
         if (sectionInfo.Limit > 1) {
-            return sectionInfo.Section + "-" + sectionInfo.AdditionalData.replace(' ', '-').replace('.', '-').replace("'", '');
+            return sectionInfo.Section + "-" + sectionInfo.AdditionalData.replace(/[ .'/()]/g, '-');
         } else {
             return sectionInfo.Section;
         }
