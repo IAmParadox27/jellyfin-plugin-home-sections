@@ -152,7 +152,9 @@ namespace Jellyfin.Plugin.HomeScreenSections.HomeScreen.Sections.RecentlyAdded
             
             // Default behaviour is to get the 16 most recently added items from each library that matches, then order that by date created and take 16.
             // The reason we do this is to ensure that we always get 16 items, even if there is only 1 library that matches our type.
-            return folders.SelectMany(x =>
+            IEnumerable<VirtualFolderInfo> foldersToQuery = folderOverride != null ? folders.Take(1) : folders;
+
+            return foldersToQuery.SelectMany(x =>
             {
                 BaseItem item = folderOverride ?? m_libraryManager.GetParentItem(Guid.Parse(x.ItemId), user?.Id);
 
@@ -180,7 +182,8 @@ namespace Jellyfin.Plugin.HomeScreenSections.HomeScreen.Sections.RecentlyAdded
                             ExcludeItemIds = rawItems.Select(i => i.Id).ToArray(),
                             IsMissing = false,
                             Recursive = true,
-                            ParentId = folder.Id
+                            ParentId = folder.Id,
+                            EnableTotalRecordCount = false
                         }).Items;
 
                         rawItems.AddRange(items);
@@ -217,11 +220,15 @@ namespace Jellyfin.Plugin.HomeScreenSections.HomeScreen.Sections.RecentlyAdded
                         DtoOptions = dtoOptions,
                         IsPlayed = isPlayed,
                         OrderBy = new[] { (ItemSortBy.DateCreated, SortOrder.Descending) },
-                        Limit = c_resultLimit,
+                        Limit = c_resultLimit * 2,
                         IsMissing = false,
                         Recursive = true,
-                        ParentId = folder.Id
-                    }).Items;
+                        ParentId = folder.Id,
+                        EnableTotalRecordCount = false,
+                        GroupByPresentationUniqueKey = false
+                    }).Items
+                        .DistinctBy(i => i.GetPresentationUniqueKey())
+                        .Take(c_resultLimit);
                 }
             }).DistinctBy(x => x.Id)
             .OrderByDescending(x => GetSortDateForItem(x, user, dtoOptions))
